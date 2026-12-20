@@ -10,7 +10,9 @@ import 'segmenter.dart';
 /// One-stop API: load models, set a photo, tap to select, cut out or erase.
 ///
 /// ```dart
-/// final sa = await SelectAnything.load(onProgress: print);
+/// final sa = await SelectAnything.load(
+///   onProgress: (spec, received, total) => print('${spec.fileName} $received'),
+/// );
 /// await sa.setImage(photo);
 /// final mask = await sa.select([SelectPoint(320, 410)]);
 /// final sticker = sa.cutout(mask);      // transparent PNG-ready image
