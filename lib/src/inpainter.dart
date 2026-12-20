@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:image/image.dart' as img;
@@ -13,10 +12,14 @@ import 'processing.dart';
 class MiGanInpainter {
   MiGanInpainter._(this._session);
 
-  static Future<MiGanInpainter> open(String modelPath,
-      {OrtSessionOptions? options}) async {
-    final s = await OnnxRuntime().createSession(modelPath,
-        options: options ?? OrtSessionOptions(providers: [OrtProvider.CPU]));
+  static Future<MiGanInpainter> open(
+    String modelPath, {
+    OrtSessionOptions? options,
+  }) async {
+    final s = await OnnxRuntime().createSession(
+      modelPath,
+      options: options ?? OrtSessionOptions(providers: [OrtProvider.CPU]),
+    );
     return MiGanInpainter._(s);
   }
 
@@ -25,8 +28,11 @@ class MiGanInpainter {
   /// Fills the pixels selected in [mask] and returns a new image.
   ///
   /// [growBy] dilates the mask first so edges and soft shadows go too.
-  Future<img.Image> erase(img.Image image, SelectionMask mask,
-      {int growBy = 8}) async {
+  Future<img.Image> erase(
+    img.Image image,
+    SelectionMask mask, {
+    int growBy = 8,
+  }) async {
     if (mask.width != image.width || mask.height != image.height) {
       throw ArgumentError('Mask and image sizes differ.');
     }
@@ -39,9 +45,10 @@ class MiGanInpainter {
     try {
       out = await _session.run({'image': imageT, 'mask': maskT});
       final result = Uint8List.fromList(
-          (await out.values.first.asFlattenedList())
-              .map((e) => (e as num).toInt())
-              .toList());
+        (await out.values.first.asFlattenedList())
+            .map((e) => (e as num).toInt())
+            .toList(),
+      );
       return await compute(_finish, (image, result, grown));
     } finally {
       for (final v in [imageT, maskT, ...?out?.values]) {

@@ -54,8 +54,11 @@ class SelectAnything {
   }
 
   /// Returns the object under the given taps (and/or inside [box]).
-  Future<SelectionMask> select(List<SelectPoint> points,
-      {(double, double, double, double)? box, bool keepLargestRegion = true}) async {
+  Future<SelectionMask> select(
+    List<SelectPoint> points, {
+    (double, double, double, double)? box,
+    bool keepLargestRegion = true,
+  }) async {
     final m = await _segmenter.predict(points: points, box: box);
     return keepLargestRegion ? m.largestRegion() : m;
   }

@@ -61,8 +61,7 @@ class SelectAnythingModels {
     ),
     inpainter: ModelSpec(
       id: 'migan',
-      url:
-          'https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx',
+      url: 'https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx',
       fileName: 'migan_pipeline_v2.onnx',
       approxBytes: 30 * 1024 * 1024,
     ),

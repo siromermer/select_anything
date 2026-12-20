@@ -29,8 +29,12 @@ const _std = [58.395, 57.12, 57.375];
 Float32List encoderInput(img.Image image, {int size = kEncoderSize}) {
   final resized = (image.width == size && image.height == size)
       ? image
-      : img.copyResize(image,
-          width: size, height: size, interpolation: img.Interpolation.linear);
+      : img.copyResize(
+          image,
+          width: size,
+          height: size,
+          interpolation: img.Interpolation.linear,
+        );
   final plane = size * size;
   final out = Float32List(3 * plane);
   var i = 0;
