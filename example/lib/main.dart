@@ -14,7 +14,13 @@ class DemoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Select Anything',
-    theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+    theme: ThemeData(
+      brightness: Brightness.dark,
+      colorSchemeSeed: Colors.lightBlue,
+      useMaterial3: true,
+      scaffoldBackgroundColor: Colors.black,
+      appBarTheme: const AppBarTheme(backgroundColor: Colors.black),
+    ),
     home: const EditorPage(),
   );
 }
@@ -229,7 +235,7 @@ class _EditorPageState extends State<EditorPage> {
       builder: (_) => AlertDialog(
         title: Text(title),
         content: Container(
-          color: const Color(0xFFE0E0E0),
+          color: const Color(0xFF2A2A2A),
           child: Image.memory(png),
         ),
         actions: [
@@ -252,7 +258,10 @@ class _EditorPageState extends State<EditorPage> {
     final hasMask = _mask != null && !_mask!.isEmpty;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Select Anything'),
+        title: const Text(
+          'select_anything',
+          style: TextStyle(fontFamily: 'monospace', fontSize: 18),
+        ),
         actions: [
           PopupMenuButton<SegmentationModel>(
             tooltip: 'Model',
@@ -274,7 +283,13 @@ class _EditorPageState extends State<EditorPage> {
       body: Column(
         children: [
           if (_busy) const LinearProgressIndicator(),
-          Padding(padding: const EdgeInsets.all(8), child: Text(_status)),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              _status,
+              style: const TextStyle(color: Colors.white60, fontSize: 13),
+            ),
+          ),
           Expanded(
             child: _display == null
                 ? Center(
