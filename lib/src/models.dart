@@ -113,9 +113,8 @@ class SelectAnythingModels {
   static const defaults = SelectAnythingModels();
 
   /// GitHub release that hosts the exported segmentation models.
-  /// Placeholder until the repository and its first release exist.
   static const defaultBaseUrl =
-      'https://github.com/OWNER/select_anything/releases/download/models-v1';
+      'https://github.com/siromermer/select_anything/releases/download/models-v1';
 
   /// The MI-GAN authors' pre-converted pipeline (MIT).
   static const defaultInpainter = ModelSpec(
