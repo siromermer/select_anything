@@ -60,8 +60,8 @@ class _EditorPageState extends State<EditorPage> {
       final sa = await SelectAnything.load(
         models: SelectAnythingModels(segmentation: _model),
         onProgress: (spec, got, total) {
-          final pct = total == null ? '' : ' %${(got * 100 / total).round()}';
-          setState(() => _status = '${spec.fileName} indiriliyor$pct');
+          final pct = total == null ? '' : ' ${(got * 100 / total).round()}%';
+          setState(() => _status = 'Downloading ${spec.fileName}$pct');
         },
       );
       setState(() {
