@@ -134,8 +134,7 @@ class Segmenter {
   }
 }
 
-Float32List _encoderInput((img.Image, int) a) =>
-    encoderInput(a.$1, size: a.$2);
+Float32List _encoderInput((img.Image, int) a) => encoderInput(a.$1, size: a.$2);
 
 SelectionMask _decode((Float32List, List<double>, int, int, int) a) =>
     decodeMask(

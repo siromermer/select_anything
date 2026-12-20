@@ -20,15 +20,15 @@ first erase.
 Recorded on a Redmi Note 14S (Helio G99) with the example app: draw a box to
 select the car, cut it out, then tap the sign and erase it (waits sped up).
 
-<p align="center"><img src="doc/demo.gif" width="320" alt="Selecting, cutting out and erasing on a phone"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/siromermer/select_anything/main/doc/demo.gif" width="320" alt="Selecting, cutting out and erasing on a phone"></p>
 
 Select an object with one tap, or draw a box around it, then cut it out:
 
-![Tap a car, get its mask, cut it out](doc/demo_select.jpg)
+![Tap a car, get its mask, cut it out](https://raw.githubusercontent.com/siromermer/select_anything/main/doc/demo_select.jpg)
 
 Or erase it, and MI-GAN fills in the background:
 
-![Tap a sign, get its mask, erase it](doc/demo_erase.jpg)
+![Tap a sign, get its mask, erase it](https://raw.githubusercontent.com/siromermer/select_anything/main/doc/demo_erase.jpg)
 
 These are real outputs of the bundled EdgeTAM and MI-GAN models. Sample photo
 from the [SAM 2 / EdgeTAM repository](https://github.com/facebookresearch/EdgeTAM)

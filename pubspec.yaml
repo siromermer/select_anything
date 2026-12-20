@@ -2,10 +2,21 @@ name: select_anything
 description: "On-device object segmentation and removal for Flutter, powered by EdgeTAM / EfficientTAM (mobile SAM 2) and MI-GAN."
 version: 0.1.0
 homepage: https://github.com/siromermer/select_anything
+repository: https://github.com/siromermer/select_anything
+issue_tracker: https://github.com/siromermer/select_anything/issues
+topics:
+  - segmentation
+  - inpainting
+  - onnx
+  - machine-learning
+  - image-processing
+screenshots:
+  - description: Select, cut out and erase on a phone
+    path: doc/demo.gif
 
 environment:
   sdk: ^3.14.3
-  flutter: ">=1.17.0"
+  flutter: ">=3.50.0"
 
 dependencies:
   crypto: ^3.0.8
@@ -25,6 +36,10 @@ dev_dependencies:
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
+platforms:
+  android:
+  ios:
+
 flutter:
 
   # To add assets to your package, add an assets section, like this:

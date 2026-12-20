@@ -10,7 +10,10 @@ void main() {
   group('promptTensors', () {
     test('scales to 1024 and appends a padding point without a box', () {
       final p = promptTensors(
-        points: const [SelectPoint(900, 600), SelectPoint(10, 20, PointLabel.negative)],
+        points: const [
+          SelectPoint(900, 600),
+          SelectPoint(10, 20, PointLabel.negative),
+        ],
         imageWidth: 1800,
         imageHeight: 1200,
       );
@@ -24,10 +27,11 @@ void main() {
 
     test('uses box corner labels instead of padding', () {
       final p = promptTensors(
-          points: const [],
-          box: (0, 0, 100, 100),
-          imageWidth: 100,
-          imageHeight: 100);
+        points: const [],
+        box: (0, 0, 100, 100),
+        imageWidth: 100,
+        imageHeight: 100,
+      );
       expect(p.labels, [2, 3]);
       expect(p.coords, [0, 0, 1024, 1024]);
     });
@@ -39,12 +43,14 @@ void main() {
     final raw = File('test/fixtures/truck_lowres_mask.f32').readAsBytesSync();
     final low = raw.buffer.asFloat32List(raw.offsetInBytes, raw.length ~/ 4);
     final mask = decodeMask(
-        lowResMasks: Float32List.fromList(low),
-        iouPredictions: const [0.7],
-        imageWidth: 1800,
-        imageHeight: 1200);
+      lowResMasks: Float32List.fromList(low),
+      iouPredictions: const [0.7],
+      imageWidth: 1800,
+      imageHeight: 1200,
+    );
     final ref = img.decodePng(
-        File('test/fixtures/truck_ref_mask.png').readAsBytesSync())!;
+      File('test/fixtures/truck_ref_mask.png').readAsBytesSync(),
+    )!;
     var inter = 0, uni = 0;
     for (var y = 0; y < 1200; y++) {
       for (var x = 0; x < 1800; x++) {
@@ -61,11 +67,12 @@ void main() {
   test('decodeMask picks the mask with the best IoU', () {
     final low = Float32List(2 * 4 * 4)..fillRange(16, 32, 1.0);
     final m = decodeMask(
-        lowResMasks: low,
-        iouPredictions: const [0.1, 0.9],
-        imageWidth: 8,
-        imageHeight: 8,
-        lowResSize: 4);
+      lowResMasks: low,
+      iouPredictions: const [0.1, 0.9],
+      imageWidth: 8,
+      imageHeight: 8,
+      lowResSize: 4,
+    );
     expect(m.area, 64);
   });
 
@@ -90,7 +97,8 @@ void main() {
   });
 
   test('cutout crops and makes the background transparent', () {
-    final image = img.Image(width: 4, height: 4)..clear(img.ColorRgb8(10, 20, 30));
+    final image = img.Image(width: 4, height: 4)
+      ..clear(img.ColorRgb8(10, 20, 30));
     final mask = SelectionMask.empty(4, 4)
       ..data[5] = 255
       ..data[6] = 255;
