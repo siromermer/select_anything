@@ -14,6 +14,18 @@ Models are downloaded on first use and cached, so they don't bloat your app:
 about 36 MB for selection and about 30 MB more for erasing, fetched only when you
 first erase.
 
+## Android release builds
+
+ONNX Runtime calls its Java classes from native code, so R8 must not rename
+them. Without this rule, release builds crash on the first inference. Add it to
+`android/app/proguard-rules.pro`:
+
+```
+-keep class ai.onnxruntime.** { *; }
+```
+
+Then reference that file from the `release` build type, as the example does.
+
 ## Usage
 
 ```dart
