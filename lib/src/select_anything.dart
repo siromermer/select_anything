@@ -31,14 +31,21 @@ class SelectAnything {
     final s = store ?? ModelStore();
     final enc = await s.ensure(models.encoder, onProgress: onProgress);
     final dec = await s.ensure(models.decoder, onProgress: onProgress);
-    final seg = await EdgeTamSegmenter.open(encoderPath: enc, decoderPath: dec);
+    final seg = await Segmenter.open(
+      model: models.segmentation,
+      encoderPath: enc,
+      decoderPath: dec,
+    );
     return SelectAnything._(seg, () async {
       final p = await s.ensure(models.inpainter, onProgress: onProgress);
       return MiGanInpainter.open(p);
     });
   }
 
-  final EdgeTamSegmenter _segmenter;
+  final Segmenter _segmenter;
+
+  /// The segmentation model in use.
+  SegmentationModel get model => _segmenter.model;
   final Future<MiGanInpainter> Function() _inpainterLoader;
   Future<MiGanInpainter>? _inpainter;
   img.Image? _image;

@@ -30,6 +30,8 @@ class _EditorPageState extends State<EditorPage> {
   static const _maxSide = 2048;
 
   SelectAnything? _sa;
+  SegmentationModel _model = SegmentationModel.edgeTam;
+  img.Image? _photo;
   String _status = 'Modeller hazırlanıyor…';
   bool _busy = true;
 
@@ -50,6 +52,7 @@ class _EditorPageState extends State<EditorPage> {
   Future<void> _load() async {
     try {
       final sa = await SelectAnything.load(
+        models: SelectAnythingModels(segmentation: _model),
         onProgress: (spec, got, total) {
           final pct = total == null ? '' : ' %${(got * 100 / total).round()}';
           setState(() => _status = '${spec.fileName} indiriliyor$pct');
@@ -58,14 +61,36 @@ class _EditorPageState extends State<EditorPage> {
       setState(() {
         _sa = sa;
         _busy = false;
-        _status = 'Bir fotoğraf seç';
+        _status = '${_model.label} hazır. Bir fotoğraf seç';
       });
+      if (_photo != null) {
+        setState(() => _busy = true);
+        await _setPhoto(_photo!);
+      }
     } catch (e) {
       setState(() {
         _busy = false;
         _status = 'Model yüklenemedi: $e';
       });
     }
+  }
+
+  Future<void> _switchModel(SegmentationModel m) async {
+    if (m == _model) return;
+    final old = _sa;
+    setState(() {
+      _model = m;
+      _sa = null;
+      _busy = true;
+      _status = '${m.label} yükleniyor…';
+      _points.clear();
+      _box = null;
+      _history.clear();
+      _mask = null;
+      _overlay = null;
+    });
+    await old?.close();
+    await _load();
   }
 
   Future<void> _pick() async {
@@ -86,6 +111,7 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Future<void> _setPhoto(img.Image photo) async {
+    _photo = photo;
     final sw = Stopwatch()..start();
     await _sa!.setImage(photo);
     final display = await _toUiImage(photo);
@@ -97,7 +123,8 @@ class _EditorPageState extends State<EditorPage> {
       _box = null;
       _history.clear();
       _busy = false;
-      _status = 'Hazır (${sw.elapsedMilliseconds} ms). Nesneye dokun.';
+      _status =
+          '${_model.label}: fotoğraf hazırlandı (${sw.elapsedMilliseconds} ms). Nesneye dokun.';
     });
   }
 
@@ -224,7 +251,26 @@ class _EditorPageState extends State<EditorPage> {
   Widget build(BuildContext context) {
     final hasMask = _mask != null && !_mask!.isEmpty;
     return Scaffold(
-      appBar: AppBar(title: const Text('Select Anything')),
+      appBar: AppBar(
+        title: const Text('Select Anything'),
+        actions: [
+          PopupMenuButton<SegmentationModel>(
+            tooltip: 'Model',
+            icon: const Icon(Icons.tune),
+            enabled: !_busy,
+            initialValue: _model,
+            onSelected: _switchModel,
+            itemBuilder: (_) => [
+              for (final m in SegmentationModel.values)
+                CheckedPopupMenuItem(
+                  value: m,
+                  checked: m == _model,
+                  child: Text('${m.label}  (~${m.approxMegabytes} MB)'),
+                ),
+            ],
+          ),
+        ],
+      ),
       body: Column(
         children: [
           if (_busy) const LinearProgressIndicator(),

@@ -3,17 +3,19 @@ import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:image/image.dart' as img;
 
 import 'mask.dart';
+import 'models.dart';
 import 'processing.dart';
 
-/// Promptable segmentation with EdgeTAM.
+/// Promptable segmentation with a SAM 2 family model (EdgeTAM by default).
 ///
 /// Call [setImage] once per photo (runs the heavy encoder), then [predict] as
 /// often as the user taps (runs the light decoder).
-class EdgeTamSegmenter {
-  EdgeTamSegmenter._(this._encoder, this._decoder);
+class Segmenter {
+  Segmenter._(this.model, this._encoder, this._decoder);
 
   /// Opens both ONNX sessions from local file paths.
-  static Future<EdgeTamSegmenter> open({
+  static Future<Segmenter> open({
+    SegmentationModel model = SegmentationModel.edgeTam,
     required String encoderPath,
     required String decoderPath,
     OrtSessionOptions? options,
@@ -22,7 +24,7 @@ class EdgeTamSegmenter {
     final opts = options ?? defaultSessionOptions();
     final enc = await ort.createSession(encoderPath, options: opts);
     final dec = await ort.createSession(decoderPath, options: opts);
-    return EdgeTamSegmenter._(enc, dec);
+    return Segmenter._(model, enc, dec);
   }
 
   /// Hardware acceleration first, CPU as fallback.
@@ -34,6 +36,9 @@ class EdgeTamSegmenter {
     };
     return OrtSessionOptions(providers: [?accel, OrtProvider.CPU]);
   }
+
+  /// The model these sessions run.
+  final SegmentationModel model;
 
   final OrtSession _encoder;
   final OrtSession _decoder;
@@ -47,13 +52,9 @@ class EdgeTamSegmenter {
   /// Encodes [image]. Previous embeddings are released.
   Future<void> setImage(img.Image image) async {
     await _releaseEmbeddings();
-    final input = await compute(encoderInput, image);
-    final tensor = await OrtValue.fromList(input, [
-      1,
-      3,
-      kEncoderSize,
-      kEncoderSize,
-    ]);
+    final size = model.inputSize;
+    final input = await compute(_encoderInput, (image, size));
+    final tensor = await OrtValue.fromList(input, [1, 3, size, size]);
     try {
       final out = await _encoder.run({'image': tensor});
       _embed = out['image_embed'];
@@ -81,32 +82,36 @@ class EdgeTamSegmenter {
       box: box,
       imageWidth: _width!,
       imageHeight: _height!,
+      size: model.inputSize,
     );
+    final low = model.lowResSize;
     final coords = await OrtValue.fromList(p.coords, [1, p.count, 2]);
     final labels = await OrtValue.fromList(p.labels, [1, p.count]);
-    final maskIn = await OrtValue.fromList(
-      Float32List(kLowResMaskSize * kLowResMaskSize),
-      [1, 1, kLowResMaskSize, kLowResMaskSize],
-    );
+    final maskIn = await OrtValue.fromList(Float32List(low * low), [
+      1,
+      1,
+      low,
+      low,
+    ]);
     final hasMask = await OrtValue.fromList(Float32List(1), [1]);
     Map<String, OrtValue>? out;
     try {
       out = await _decoder.run({
         'image_embed': _embed!,
-        'high_res_feats_0': _hr0!,
-        'high_res_feats_1': _hr1!,
+        if (model.highResFeatures) 'high_res_feats_0': _hr0!,
+        if (model.highResFeatures) 'high_res_feats_1': _hr1!,
         'point_coords': coords,
         'point_labels': labels,
         'mask_input': maskIn,
         'has_mask_input': hasMask,
       });
-      final low = Float32List.fromList(
+      final masks = Float32List.fromList(
         (await out['low_res_masks']!.asFlattenedList()).cast<double>(),
       );
       final iou = (await out['iou_predictions']!.asFlattenedList())
           .map((e) => (e as num).toDouble())
           .toList();
-      return await compute(_decode, (low, iou, _width!, _height!));
+      return await compute(_decode, (masks, iou, _width!, _height!, low));
     } finally {
       for (final v in [coords, labels, maskIn, hasMask, ...?out?.values]) {
         await v.dispose();
@@ -129,9 +134,14 @@ class EdgeTamSegmenter {
   }
 }
 
-SelectionMask _decode((Float32List, List<double>, int, int) a) => decodeMask(
-  lowResMasks: a.$1,
-  iouPredictions: a.$2,
-  imageWidth: a.$3,
-  imageHeight: a.$4,
-);
+Float32List _encoderInput((img.Image, int) a) =>
+    encoderInput(a.$1, size: a.$2);
+
+SelectionMask _decode((Float32List, List<double>, int, int, int) a) =>
+    decodeMask(
+      lowResMasks: a.$1,
+      iouPredictions: a.$2,
+      imageWidth: a.$3,
+      imageHeight: a.$4,
+      lowResSize: a.$5,
+    );
