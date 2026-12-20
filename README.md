@@ -38,15 +38,29 @@ final cleaned = await sa.erase(mask);     // object removed, hole filled
 
 ## Models
 
+Pick a segmentation model with `SelectAnythingModels(segmentation: ...)`:
+
+| Model | Input | Download | Notes |
+|---|---|---|---|
+| `edgeTam` (default) | 1024 px | ~36 MB | Fastest at full resolution |
+| `efficientTamTi` | 1024 px | ~42 MB | |
+| `efficientTamS` | 1024 px | ~106 MB | Most accurate, slowest |
+| `efficientTamTi512` | 512 px | ~42 MB | Fastest overall, coarser masks |
+| `efficientTamS512` | 512 px | ~106 MB | |
+
+
 | File | Source | License |
 |---|---|---|
-| `edgetam_encoder.onnx`, `edgetam_decoder.onnx` | Exported with [`tool/export_edgetam.py`](tool/export_edgetam.py) | Apache 2.0 (EdgeTAM) |
+| `edgetam_*.onnx` | [EdgeTAM](https://github.com/facebookresearch/EdgeTAM), exported with [`tool/export_onnx.py`](tool/export_onnx.py) | Apache 2.0 |
+| `efficienttam_*.onnx` | [EfficientTAM](https://github.com/yformer/EfficientTAM), exported with the same script | Apache 2.0 |
 | `migan_pipeline_v2.onnx` | [Authors' pre-converted pipeline](https://huggingface.co/andraniksargsyan/migan) | MIT (MI-GAN) |
 
 You can host the files yourself and pass a custom `SelectAnythingModels`.
 
-The EdgeTAM export was checked against the PyTorch model on a test photo: the
-masks overlap at 98.8% IoU.
+Every export was checked against its PyTorch model on a test photo, with three
+taps each. Masks overlap at 96 to 99.7% IoU. The one exception is one ambiguous
+tap on `efficientTamTi512`, where the two picked a different part of the object.
+The 512 px models are the most sensitive to resize differences.
 
 ## Status
 
