@@ -74,7 +74,22 @@ taps each. Masks overlap at 96 to 99.7% IoU. The one exception is one ambiguous
 tap on `efficientTamTi512`, where the two picked a different part of the object.
 The 512 px models are the most sensitive to resize differences.
 
+## Speed on a phone
+
+Measured on a Redmi Note 14S (MediaTek Helio G99, mid-range, 2025). Release
+build, ONNX Runtime CPU with XNNPACK, 1800x1200 photo, median of runs:
+
+| Model | Prepare photo (once) | Each tap |
+|---|---|---|
+| `edgeTam` | 2.7 s | 0.47 s |
+| `efficientTamTi` | 5.0 s | 0.44 s |
+| `efficientTamS` | 11.7 s | 0.49 s |
+| `efficientTamTi512` | 1.3 s | 0.18 s |
+| `efficientTamS512` | 3.3 s | 0.19 s |
+
+Erasing with MI-GAN took 2.7 s. Reproduce with `example/lib/bench.dart`.
+
 ## Status
 
 This is an early version. Selection has been checked against the reference model.
-Erasing and on-device speed have not yet been measured on real phones.
+Hardware acceleration (NNAPI, GPU) and quantized models are not in yet.
