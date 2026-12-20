@@ -129,17 +129,30 @@ model files use ONNX opset 17, which that runtime supports.
 
 | | Requirement | Tested |
 |---|---|---|
-| Android | API 24 (Android 7.0) or newer | Yes: Redmi Note 14S, Helio G99, Android 14 (debug and release) |
+| Android | API 24 (Android 7.0) or newer | API 26 to 36, see below |
 | Android CPU | arm64-v8a, armeabi-v7a, x86_64 | arm64-v8a only |
 | iOS | iOS 16.0 or newer | Untested |
 | iOS Simulator | arm64, x86_64 | Untested |
 | Web, desktop | Not supported | |
 | Dart SDK | 3.14 or newer | 3.14 (Flutter 3.50) |
 
-So far the package has been tested on one phone. Older or low-RAM devices will
-be slower than the [numbers above](#speed-on-a-phone), and the 1024 px
-EfficientTAM S model needs the most memory. Reports from other devices are
-welcome.
+Full runs (EdgeTAM select on a 1800x1200 photo, then erase), release builds:
+
+| Device | Android | Encode | Select per tap | Erase |
+|---|---|---|---|---|
+| Galaxy S24 Ultra | 16 (API 36) | 0.73 s | 0.15 s | 0.76 s |
+| Pixel 5 | 11 (API 30) | 2.1 s | 0.35–0.45 s | not measured |
+| Redmi Note 14S | 14 (API 34) | 2.7 s | 0.47 s | 2.7 s |
+| Arm emulator | 8.0 (API 26) | 0.9 s | 0.14 s | 1.4 s |
+
+The three Test Lab runs produced identical masks. The app also started without errors on a
+Galaxy A03s (Android 13) and an AQUOS sense2 (Android 9), but those test runs
+ended before the first model finished, so they have no timings. The Galaxy S24,
+Pixel 5 and emulator runs were on Firebase Test Lab. Erase times exclude the
+first call, which loads MI-GAN.
+
+Older or low-RAM devices will be slower, and the 1024 px EfficientTAM S model
+needs the most memory. Reports from other devices are welcome.
 
 ## Status
 
