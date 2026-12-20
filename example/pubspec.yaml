@@ -39,6 +39,7 @@ dependencies:
   image: ^4.13.1
   select_anything:
     path: ..
+  path_provider: ^2.1.7
 
 dev_dependencies:
   flutter_test:
