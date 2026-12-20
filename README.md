@@ -16,6 +16,11 @@ first erase.
 
 ## Demo
 
+Recorded on a Redmi Note 14S (Helio G99) with the example app: draw a box to
+select the car, cut it out, then tap the sign and erase it (waits sped up).
+
+<p align="center"><img src="doc/demo.gif" width="320" alt="Selecting, cutting out and erasing on a phone"></p>
+
 Select an object with one tap, or draw a box around it, then cut it out:
 
 ![Tap a car, get its mask, cut it out](doc/demo_select.jpg)
