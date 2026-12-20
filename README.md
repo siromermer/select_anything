@@ -14,6 +14,20 @@ Models are downloaded on first use and cached, so they don't bloat your app:
 about 36 MB for selection and about 30 MB more for erasing, fetched only when you
 first erase.
 
+## Demo
+
+Select an object with one tap, or draw a box around it, then cut it out:
+
+![Tap a car, get its mask, cut it out](doc/demo_select.jpg)
+
+Or erase it, and MI-GAN fills in the background:
+
+![Tap a sign, get its mask, erase it](doc/demo_erase.jpg)
+
+These are real outputs of the bundled EdgeTAM and MI-GAN models. Sample photo
+from the [SAM 2 / EdgeTAM repository](https://github.com/facebookresearch/EdgeTAM)
+(Apache 2.0).
+
 ## Android release builds
 
 ONNX Runtime calls its Java classes from native code, so R8 must not rename
