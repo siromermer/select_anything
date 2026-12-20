@@ -32,7 +32,7 @@ class _EditorPageState extends State<EditorPage> {
   SelectAnything? _sa;
   SegmentationModel _model = SegmentationModel.edgeTam;
   img.Image? _photo;
-  String _status = 'Modeller hazırlanıyor…';
+  String _status = 'Preparing models…';
   bool _busy = true;
 
   ui.Image? _display;
@@ -61,7 +61,7 @@ class _EditorPageState extends State<EditorPage> {
       setState(() {
         _sa = sa;
         _busy = false;
-        _status = '${_model.label} hazır. Bir fotoğraf seç';
+        _status = '${_model.label} ready. Pick a photo';
       });
       if (_photo != null) {
         setState(() => _busy = true);
@@ -70,7 +70,7 @@ class _EditorPageState extends State<EditorPage> {
     } catch (e) {
       setState(() {
         _busy = false;
-        _status = 'Model yüklenemedi: $e';
+        _status = 'Could not load model: $e';
       });
     }
   }
@@ -82,7 +82,7 @@ class _EditorPageState extends State<EditorPage> {
       _model = m;
       _sa = null;
       _busy = true;
-      _status = '${m.label} yükleniyor…';
+      _status = '${m.label} loading…';
       _points.clear();
       _box = null;
       _history.clear();
@@ -98,7 +98,7 @@ class _EditorPageState extends State<EditorPage> {
     if (file == null) return;
     setState(() {
       _busy = true;
-      _status = 'Fotoğraf hazırlanıyor…';
+      _status = 'Preparing photo…';
     });
     var photo = img.decodeImage(await file.readAsBytes())!;
     photo = img.bakeOrientation(photo);
@@ -124,7 +124,7 @@ class _EditorPageState extends State<EditorPage> {
       _history.clear();
       _busy = false;
       _status =
-          '${_model.label}: fotoğraf hazırlandı (${sw.elapsedMilliseconds} ms). Nesneye dokun.';
+          '${_model.label}: photo ready (${sw.elapsedMilliseconds} ms). Tap an object.';
     });
   }
 
@@ -162,7 +162,7 @@ class _EditorPageState extends State<EditorPage> {
       _mask = mask;
       _overlay = overlay;
       _busy = false;
-      _status = 'Seçildi (${sw.elapsedMilliseconds} ms)';
+      _status = 'Selected (${sw.elapsedMilliseconds} ms)';
     });
   }
 
@@ -187,33 +187,33 @@ class _EditorPageState extends State<EditorPage> {
       _history.clear();
       _mask = null;
       _overlay = null;
-      _status = 'Seçim temizlendi';
+      _status = 'Selection cleared';
     });
   }
 
   Future<void> _cutout() async {
     final out = _sa!.cutout(_mask!);
-    await _showResult('Kesilen nesne', out);
+    await _showResult('Cut out', out);
   }
 
   Future<void> _erase() async {
     setState(() {
       _busy = true;
-      _status = 'Siliniyor…';
+      _status = 'Erasing…';
     });
     try {
       final sw = Stopwatch()..start();
       final out = await _sa!.erase(_mask!);
-      setState(() => _status = 'Silindi (${sw.elapsedMilliseconds} ms)');
+      setState(() => _status = 'Erased (${sw.elapsedMilliseconds} ms)');
       if (!mounted) return;
-      final keep = await _showResult('Nesne silindi', out, offerKeep: true);
+      final keep = await _showResult('Erased', out, offerKeep: true);
       if (keep == true) {
         setState(() => _busy = true);
         await _setPhoto(out);
         return;
       }
     } catch (e) {
-      setState(() => _status = 'Silme başarısız: $e');
+      setState(() => _status = 'Erase failed: $e');
     }
     setState(() => _busy = false);
   }
@@ -235,12 +235,12 @@ class _EditorPageState extends State<EditorPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Kapat'),
+            child: const Text('Close'),
           ),
           if (offerKeep)
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Devam et'),
+              child: const Text('Keep editing'),
             ),
         ],
       ),
@@ -281,7 +281,7 @@ class _EditorPageState extends State<EditorPage> {
                     child: FilledButton.icon(
                       onPressed: _sa == null || _busy ? null : _pick,
                       icon: const Icon(Icons.photo),
-                      label: const Text('Fotoğraf seç'),
+                      label: const Text('Pick a photo'),
                     ),
                   )
                 : SelectableImage(
@@ -306,17 +306,17 @@ class _EditorPageState extends State<EditorPage> {
                         ButtonSegment(
                           value: _Mode.select,
                           icon: Icon(Icons.touch_app),
-                          label: Text('Seç'),
+                          label: Text('Select'),
                         ),
                         ButtonSegment(
                           value: _Mode.exclude,
                           icon: Icon(Icons.block),
-                          label: Text('Hariç tut'),
+                          label: Text('Exclude'),
                         ),
                         ButtonSegment(
                           value: _Mode.box,
                           icon: Icon(Icons.crop_free),
-                          label: Text('Kutu çiz'),
+                          label: Text('Box'),
                         ),
                       ],
                       selected: {_mode},
@@ -337,27 +337,27 @@ class _EditorPageState extends State<EditorPage> {
                       alignment: WrapAlignment.center,
                       children: [
                         IconButton(
-                          tooltip: 'Geri al',
+                          tooltip: 'Undo',
                           onPressed: _history.isEmpty || _busy ? null : _undo,
                           icon: const Icon(Icons.undo),
                         ),
                         IconButton(
-                          tooltip: 'Temizle',
+                          tooltip: 'Clear',
                           onPressed: _history.isEmpty || _busy ? null : _clear,
                           icon: const Icon(Icons.clear_all),
                         ),
                         FilledButton.tonalIcon(
                           onPressed: hasMask && !_busy ? _cutout : null,
                           icon: const Icon(Icons.content_cut),
-                          label: const Text('Kes'),
+                          label: const Text('Cut out'),
                         ),
                         FilledButton.icon(
                           onPressed: hasMask && !_busy ? _erase : null,
                           icon: const Icon(Icons.auto_fix_high),
-                          label: const Text('Sil'),
+                          label: const Text('Erase'),
                         ),
                         IconButton(
-                          tooltip: 'Başka fotoğraf',
+                          tooltip: 'Another photo',
                           onPressed: _busy ? null : _pick,
                           icon: const Icon(Icons.photo_library),
                         ),
@@ -374,9 +374,9 @@ class _EditorPageState extends State<EditorPage> {
 }
 
 enum _Mode {
-  select('Nesneye dokun. Birden fazla dokunuş seçimi büyütür.'),
-  exclude('Seçimde istemediğin yere dokun, o kısım çıkarılır.'),
-  box('Parmağını sürükleyerek nesnenin etrafına kutu çiz.');
+  select('Tap an object. More taps grow the selection.'),
+  exclude('Tap a part you don\'t want and it is removed.'),
+  box('Drag to draw a box around the object.');
 
   const _Mode(this.help);
   final String help;
