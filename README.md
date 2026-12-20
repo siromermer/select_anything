@@ -121,6 +121,26 @@ build, ONNX Runtime CPU with XNNPACK, 1800x1200 photo, median of runs:
 
 Erasing with MI-GAN took 2.7 s. Reproduce with `example/lib/bench.dart`.
 
+## Platform support
+
+The package runs models with ONNX Runtime 1.28 through
+[flutter_onnxruntime](https://pub.dev/packages/flutter_onnxruntime) 1.10. All
+model files use ONNX opset 17, which that runtime supports.
+
+| | Requirement | Tested |
+|---|---|---|
+| Android | API 24 (Android 7.0) or newer | Yes: Redmi Note 14S, Helio G99, Android 14 (debug and release) |
+| Android CPU | arm64-v8a, armeabi-v7a, x86_64 | arm64-v8a only |
+| iOS | iOS 16.0 or newer | Untested |
+| iOS Simulator | arm64, x86_64 | Untested |
+| Web, desktop | Not supported | |
+| Dart SDK | 3.14 or newer | 3.14 (Flutter 3.50) |
+
+So far the package has been tested on one phone. Older or low-RAM devices will
+be slower than the [numbers above](#speed-on-a-phone), and the 1024 px
+EfficientTAM S model needs the most memory. Reports from other devices are
+welcome.
+
 ## Status
 
 This is an early version. Selection has been checked against the reference model.
