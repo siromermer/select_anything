@@ -5,6 +5,10 @@ plugins {
 }
 
 android {
+    // AGP lint crashes on a plugin source file (image_picker); not needed for the demo.
+    lint {
+        checkReleaseBuilds = false
+    }
     namespace = "dev.selectanything.select_anything_example"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
