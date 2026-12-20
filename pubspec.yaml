@@ -1,5 +1,5 @@
 name: select_anything
-description: "Tap to select, cut out and erase objects in photos on-device with EdgeTAM (mobile SAM 2) and MI-GAN."
+description: "On-device object segmentation and removal for Flutter, powered by EdgeTAM / EfficientTAM (mobile SAM 2) and MI-GAN."
 version: 0.1.0
 homepage: https://github.com/siromermer/select_anything
 

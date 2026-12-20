@@ -1,7 +1,8 @@
 # select_anything
 
-Tap an object in a photo to select it, then cut it out or erase it. Everything
-runs on the device, with no server.
+A Flutter package for on-device object segmentation and removal. Give it a
+photo and a tap or a box, and it returns the object's mask, a cutout, or the
+photo with the object erased. Everything runs on the device, with no server.
 
 - **Select:** [EdgeTAM](https://github.com/facebookresearch/EdgeTAM), a mobile
   version of Meta's SAM 2 (about 16 FPS on an iPhone 15 Pro Max per its paper).
