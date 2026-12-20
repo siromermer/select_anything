@@ -48,12 +48,8 @@ Then reference that file from the `release` build type, as the example does.
 
 ## Installation
 
-The package is not on pub.dev yet, so add it from GitHub:
-
-```yaml
-dependencies:
-  select_anything:
-    git: https://github.com/siromermer/select_anything.git
+```sh
+flutter pub add select_anything
 ```
 
 On Android, also add the R8 rule from [Android release builds](#android-release-builds).
