@@ -125,3 +125,50 @@ Erasing with MI-GAN took 2.7 s. Reproduce with `example/lib/bench.dart`.
 
 This is an early version. Selection has been checked against the reference model.
 Hardware acceleration (NNAPI, GPU) and quantized models are not in yet.
+
+## License and credits
+
+The package code is under the [MIT License](LICENSE). The models are not part
+of the package. They are downloaded at runtime and keep their own licenses.
+Copies of those licenses are in [`third_party/`](third_party/).
+
+| Model | Authors | License | Paper |
+|---|---|---|---|
+| [EdgeTAM](https://github.com/facebookresearch/EdgeTAM) | Meta | [Apache 2.0](third_party/LICENSE-EdgeTAM) | [arXiv:2501.07256](https://arxiv.org/abs/2501.07256) |
+| [EfficientTAM](https://github.com/yformer/EfficientTAM) | Meta | [Apache 2.0](third_party/LICENSE-EfficientTAM) | [arXiv:2411.18933](https://arxiv.org/abs/2411.18933) |
+| [MI-GAN](https://github.com/Picsart-AI-Research/MI-GAN) | Picsart AI Research | [MIT](third_party/LICENSE-MI-GAN) | [ICCV 2023](https://openaccess.thecvf.com/content/ICCV2023/papers/Sargsyan_MI-GAN_A_Simple_Baseline_for_Image_Inpainting_on_Mobile_Devices_ICCV_2023_paper.pdf) |
+
+The ONNX files in this repository's release were exported from the official
+checkpoints with [`tool/export_onnx.py`](tool/export_onnx.py), without
+retraining. The MI-GAN file is the authors' own ONNX export.
+
+If you use this package in research, please cite the models:
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@article{zhou2025edgetam,
+  title={EdgeTAM: On-Device Track Anything Model},
+  author={Zhou, Chong and Zhu, Chenchen and Xiong, Yunyang and Suri, Saksham and Xiao, Fanyi and Wu, Lemeng and Krishnamoorthi, Raghuraman and Dai, Bo and Loy, Chen Change and Chandra, Vikas and Soran, Bilge},
+  journal={arXiv preprint arXiv:2501.07256},
+  year={2025}
+}
+
+@article{xiong2024efficienttam,
+  title={Efficient Track Anything},
+  author={Xiong, Yunyang and Zhou, Chong and Xiang, Xiaoyu and Wu, Lemeng and Zhu, Chenchen and Liu, Zechun and Suri, Saksham and Varadarajan, Balakrishnan and Akula, Ramya and Iandola, Forrest and Krishnamoorthi, Raghuraman and Soran, Bilge and Chandra, Vikas},
+  journal={arXiv preprint arXiv:2411.18933},
+  year={2024}
+}
+
+@InProceedings{Sargsyan_2023_ICCV,
+  author={Sargsyan, Andranik and Navasardyan, Shant and Xu, Xingqian and Shi, Humphrey},
+  title={MI-GAN: A Simple Baseline for Image Inpainting on Mobile Devices},
+  booktitle={Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+  year={2023},
+  pages={7335-7345}
+}
+```
+
+</details>
