@@ -9,20 +9,24 @@ import 'models.dart';
 
 /// Progress of a model download, in bytes. [total] is null when unknown.
 typedef DownloadProgress = void Function(
-    ModelSpec spec, int received, int? total);
+  ModelSpec spec,
+  int received,
+  int? total,
+);
 
 /// Downloads model files once and keeps them in the app support folder.
 class ModelStore {
   ModelStore({Directory? root, http.Client? client})
-      : _root = root, // ignore: prefer_initializing_formals
-        _client = client ?? http.Client();
+    : _root = root, // ignore: prefer_initializing_formals
+      _client = client ?? http.Client();
 
   Directory? _root;
   final http.Client _client;
 
   Future<Directory> _dir(ModelSpec spec) async {
     _root ??= Directory(
-        '${(await getApplicationSupportDirectory()).path}/select_anything');
+      '${(await getApplicationSupportDirectory()).path}/select_anything',
+    );
     final dir = Directory('${_root!.path}/${spec.id}');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return dir;
@@ -39,10 +43,13 @@ class ModelStore {
     if (file.existsSync()) return file.path;
 
     final part = File('${file.path}.part');
-    final response = await _client.send(http.Request('GET', Uri.parse(spec.url)));
+    final response = await _client.send(
+      http.Request('GET', Uri.parse(spec.url)),
+    );
     if (response.statusCode != 200) {
       throw HttpException(
-          'Model download failed (${response.statusCode}) for ${spec.url}');
+        'Model download failed (${response.statusCode}) for ${spec.url}',
+      );
     }
     final total = response.contentLength ?? spec.approxBytes;
     final sink = part.openWrite();
@@ -72,7 +79,8 @@ class ModelStore {
   /// Deletes every cached model.
   Future<void> clear() async {
     _root ??= Directory(
-        '${(await getApplicationSupportDirectory()).path}/select_anything');
+      '${(await getApplicationSupportDirectory()).path}/select_anything',
+    );
     if (_root!.existsSync()) _root!.deleteSync(recursive: true);
   }
 }

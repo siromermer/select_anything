@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:image/image.dart' as img;
@@ -33,9 +32,7 @@ class EdgeTamSegmenter {
       TargetPlatform.android => OrtProvider.XNNPACK,
       _ => null,
     };
-    return OrtSessionOptions(
-      providers: [?accel, OrtProvider.CPU],
-    );
+    return OrtSessionOptions(providers: [?accel, OrtProvider.CPU]);
   }
 
   final OrtSession _encoder;
@@ -51,8 +48,12 @@ class EdgeTamSegmenter {
   Future<void> setImage(img.Image image) async {
     await _releaseEmbeddings();
     final input = await compute(encoderInput, image);
-    final tensor = await OrtValue.fromList(
-        input, [1, 3, kEncoderSize, kEncoderSize]);
+    final tensor = await OrtValue.fromList(input, [
+      1,
+      3,
+      kEncoderSize,
+      kEncoderSize,
+    ]);
     try {
       final out = await _encoder.run({'image': tensor});
       _embed = out['image_embed'];
@@ -76,12 +77,17 @@ class EdgeTamSegmenter {
       return SelectionMask.empty(_width!, _height!);
     }
     final p = promptTensors(
-        points: points, box: box, imageWidth: _width!, imageHeight: _height!);
+      points: points,
+      box: box,
+      imageWidth: _width!,
+      imageHeight: _height!,
+    );
     final coords = await OrtValue.fromList(p.coords, [1, p.count, 2]);
     final labels = await OrtValue.fromList(p.labels, [1, p.count]);
     final maskIn = await OrtValue.fromList(
-        Float32List(kLowResMaskSize * kLowResMaskSize),
-        [1, 1, kLowResMaskSize, kLowResMaskSize]);
+      Float32List(kLowResMaskSize * kLowResMaskSize),
+      [1, 1, kLowResMaskSize, kLowResMaskSize],
+    );
     final hasMask = await OrtValue.fromList(Float32List(1), [1]);
     Map<String, OrtValue>? out;
     try {
@@ -95,12 +101,12 @@ class EdgeTamSegmenter {
         'has_mask_input': hasMask,
       });
       final low = Float32List.fromList(
-          (await out['low_res_masks']!.asFlattenedList()).cast<double>());
+        (await out['low_res_masks']!.asFlattenedList()).cast<double>(),
+      );
       final iou = (await out['iou_predictions']!.asFlattenedList())
           .map((e) => (e as num).toDouble())
           .toList();
-      return await compute(
-          _decode, (low, iou, _width!, _height!));
+      return await compute(_decode, (low, iou, _width!, _height!));
     } finally {
       for (final v in [coords, labels, maskIn, hasMask, ...?out?.values]) {
         await v.dispose();
@@ -124,7 +130,8 @@ class EdgeTamSegmenter {
 }
 
 SelectionMask _decode((Float32List, List<double>, int, int) a) => decodeMask(
-    lowResMasks: a.$1,
-    iouPredictions: a.$2,
-    imageWidth: a.$3,
-    imageHeight: a.$4);
+  lowResMasks: a.$1,
+  iouPredictions: a.$2,
+  imageWidth: a.$3,
+  imageHeight: a.$4,
+);

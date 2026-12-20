@@ -3,7 +3,7 @@ import 'dart:typed_data';
 /// A binary mask at image resolution: 255 = selected, 0 = not selected.
 class SelectionMask {
   SelectionMask(this.width, this.height, this.data)
-      : assert(data.length == width * height);
+    : assert(data.length == width * height);
 
   /// An empty mask.
   factory SelectionMask.empty(int width, int height) =>

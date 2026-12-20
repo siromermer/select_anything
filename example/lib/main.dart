@@ -13,10 +13,10 @@ class DemoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Select Anything',
-        theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
-        home: const EditorPage(),
-      );
+    title: 'Select Anything',
+    theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+    home: const EditorPage(),
+  );
 }
 
 class EditorPage extends StatefulWidget {
@@ -37,7 +37,9 @@ class _EditorPageState extends State<EditorPage> {
   ui.Image? _overlay;
   SelectionMask? _mask;
   final List<SelectPoint> _points = [];
-  PointLabel _label = PointLabel.positive;
+  Rect? _box;
+  final List<String> _history = []; // 'point' or 'box', for undo
+  _Mode _mode = _Mode.select;
 
   @override
   void initState() {
@@ -47,10 +49,12 @@ class _EditorPageState extends State<EditorPage> {
 
   Future<void> _load() async {
     try {
-      final sa = await SelectAnything.load(onProgress: (spec, got, total) {
-        final pct = total == null ? '' : ' %${(got * 100 / total).round()}';
-        setState(() => _status = '${spec.fileName} indiriliyor$pct');
-      });
+      final sa = await SelectAnything.load(
+        onProgress: (spec, got, total) {
+          final pct = total == null ? '' : ' %${(got * 100 / total).round()}';
+          setState(() => _status = '${spec.fileName} indiriliyor$pct');
+        },
+      );
       setState(() {
         _sa = sa;
         _busy = false;
@@ -90,6 +94,8 @@ class _EditorPageState extends State<EditorPage> {
       _overlay = null;
       _mask = null;
       _points.clear();
+      _box = null;
+      _history.clear();
       _busy = false;
       _status = 'Hazır (${sw.elapsedMilliseconds} ms). Nesneye dokun.';
     });
@@ -97,14 +103,33 @@ class _EditorPageState extends State<EditorPage> {
 
   Future<void> _onTap(Offset p) async {
     if (_busy || _sa == null) return;
-    _points.add(SelectPoint(p.dx, p.dy, _label));
+    _points.add(
+      SelectPoint(
+        p.dx,
+        p.dy,
+        _mode == _Mode.exclude ? PointLabel.negative : PointLabel.positive,
+      ),
+    );
+    _history.add('point');
+    await _runSelect();
+  }
+
+  Future<void> _onBox(Rect b) async {
+    if (_busy || _sa == null) return;
+    _history.remove('box');
+    _box = b;
+    _history.add('box');
     await _runSelect();
   }
 
   Future<void> _runSelect() async {
     setState(() => _busy = true);
     final sw = Stopwatch()..start();
-    final mask = await _sa!.select(List.of(_points));
+    final b = _box;
+    final mask = await _sa!.select(
+      List.of(_points),
+      box: b == null ? null : (b.left, b.top, b.right, b.bottom),
+    );
     final overlay = mask.isEmpty ? null : await maskToOverlay(mask);
     setState(() {
       _mask = mask;
@@ -115,16 +140,28 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   void _undo() {
-    if (_points.isEmpty) return;
-    _points.removeLast();
-    if (_points.isEmpty) {
-      setState(() {
-        _mask = null;
-        _overlay = null;
-      });
+    if (_history.isEmpty) return;
+    if (_history.removeLast() == 'box') {
+      _box = null;
+    } else {
+      _points.removeLast();
+    }
+    if (_history.isEmpty) {
+      _clear();
     } else {
       _runSelect();
     }
+  }
+
+  void _clear() {
+    setState(() {
+      _points.clear();
+      _box = null;
+      _history.clear();
+      _mask = null;
+      _overlay = null;
+      _status = 'Seçim temizlendi';
+    });
   }
 
   Future<void> _cutout() async {
@@ -154,8 +191,11 @@ class _EditorPageState extends State<EditorPage> {
     setState(() => _busy = false);
   }
 
-  Future<bool?> _showResult(String title, img.Image image,
-      {bool offerKeep = false}) {
+  Future<bool?> _showResult(
+    String title,
+    img.Image image, {
+    bool offerKeep = false,
+  }) {
     final png = Uint8List.fromList(img.encodePng(image));
     return showDialog<bool>(
       context: context,
@@ -167,12 +207,14 @@ class _EditorPageState extends State<EditorPage> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Kapat')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Kapat'),
+          ),
           if (offerKeep)
             FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Devam et')),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Devam et'),
+            ),
         ],
       ),
     );
@@ -183,73 +225,128 @@ class _EditorPageState extends State<EditorPage> {
     final hasMask = _mask != null && !_mask!.isEmpty;
     return Scaffold(
       appBar: AppBar(title: const Text('Select Anything')),
-      body: Column(children: [
-        if (_busy) const LinearProgressIndicator(),
-        Padding(
-          padding: const EdgeInsets.all(8),
-          child: Text(_status),
-        ),
-        Expanded(
-          child: _display == null
-              ? Center(
-                  child: FilledButton.icon(
+      body: Column(
+        children: [
+          if (_busy) const LinearProgressIndicator(),
+          Padding(padding: const EdgeInsets.all(8), child: Text(_status)),
+          Expanded(
+            child: _display == null
+                ? Center(
+                    child: FilledButton.icon(
                       onPressed: _sa == null || _busy ? null : _pick,
                       icon: const Icon(Icons.photo),
-                      label: const Text('Fotoğraf seç')))
-              : SelectableImage(
-                  image: _display!,
-                  overlay: _overlay,
-                  points: _points,
-                  onTap: _onTap),
-        ),
-        if (_display != null)
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Wrap(spacing: 8, runSpacing: 8, children: [
-                SegmentedButton<PointLabel>(
-                  segments: const [
-                    ButtonSegment(
-                        value: PointLabel.positive,
-                        icon: Icon(Icons.add),
-                        label: Text('Ekle')),
-                    ButtonSegment(
-                        value: PointLabel.negative,
-                        icon: Icon(Icons.remove),
-                        label: Text('Çıkar')),
-                  ],
-                  selected: {_label},
-                  onSelectionChanged: (s) => setState(() => _label = s.first),
-                ),
-                IconButton(
-                    onPressed: _points.isEmpty || _busy ? null : _undo,
-                    icon: const Icon(Icons.undo)),
-                FilledButton.tonalIcon(
-                    onPressed: hasMask && !_busy ? _cutout : null,
-                    icon: const Icon(Icons.content_cut),
-                    label: const Text('Kes')),
-                FilledButton.icon(
-                    onPressed: hasMask && !_busy ? _erase : null,
-                    icon: const Icon(Icons.auto_fix_high),
-                    label: const Text('Sil')),
-                IconButton(
-                    onPressed: _busy ? null : _pick,
-                    icon: const Icon(Icons.photo_library)),
-              ]),
-            ),
+                      label: const Text('Fotoğraf seç'),
+                    ),
+                  )
+                : SelectableImage(
+                    image: _display!,
+                    overlay: _overlay,
+                    points: _points,
+                    box: _box,
+                    drawBox: _mode == _Mode.box,
+                    onTap: _onTap,
+                    onBoxDrawn: _onBox,
+                  ),
           ),
-      ]),
+          if (_display != null)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SegmentedButton<_Mode>(
+                      segments: const [
+                        ButtonSegment(
+                          value: _Mode.select,
+                          icon: Icon(Icons.touch_app),
+                          label: Text('Seç'),
+                        ),
+                        ButtonSegment(
+                          value: _Mode.exclude,
+                          icon: Icon(Icons.block),
+                          label: Text('Hariç tut'),
+                        ),
+                        ButtonSegment(
+                          value: _Mode.box,
+                          icon: Icon(Icons.crop_free),
+                          label: Text('Kutu çiz'),
+                        ),
+                      ],
+                      selected: {_mode},
+                      onSelectionChanged: (s) =>
+                          setState(() => _mode = s.first),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                        _mode.help,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: 'Geri al',
+                          onPressed: _history.isEmpty || _busy ? null : _undo,
+                          icon: const Icon(Icons.undo),
+                        ),
+                        IconButton(
+                          tooltip: 'Temizle',
+                          onPressed: _history.isEmpty || _busy ? null : _clear,
+                          icon: const Icon(Icons.clear_all),
+                        ),
+                        FilledButton.tonalIcon(
+                          onPressed: hasMask && !_busy ? _cutout : null,
+                          icon: const Icon(Icons.content_cut),
+                          label: const Text('Kes'),
+                        ),
+                        FilledButton.icon(
+                          onPressed: hasMask && !_busy ? _erase : null,
+                          icon: const Icon(Icons.auto_fix_high),
+                          label: const Text('Sil'),
+                        ),
+                        IconButton(
+                          tooltip: 'Başka fotoğraf',
+                          onPressed: _busy ? null : _pick,
+                          icon: const Icon(Icons.photo_library),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
 
+enum _Mode {
+  select('Nesneye dokun. Birden fazla dokunuş seçimi büyütür.'),
+  exclude('Seçimde istemediğin yere dokun, o kısım çıkarılır.'),
+  box('Parmağını sürükleyerek nesnenin etrafına kutu çiz.');
+
+  const _Mode(this.help);
+  final String help;
+}
+
 Future<ui.Image> _toUiImage(img.Image image) async {
-  final rgba = image.convert(numChannels: 4).getBytes(order: img.ChannelOrder.rgba);
+  final rgba = image
+      .convert(numChannels: 4)
+      .getBytes(order: img.ChannelOrder.rgba);
   final buffer = await ui.ImmutableBuffer.fromUint8List(rgba);
-  final desc = ui.ImageDescriptor.raw(buffer,
-      width: image.width,
-      height: image.height,
-      pixelFormat: ui.PixelFormat.rgba8888);
+  final desc = ui.ImageDescriptor.raw(
+    buffer,
+    width: image.width,
+    height: image.height,
+    pixelFormat: ui.PixelFormat.rgba8888,
+  );
   final codec = await desc.instantiateCodec();
   return (await codec.getNextFrame()).image;
 }
