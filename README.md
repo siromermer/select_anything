@@ -76,6 +76,21 @@ final cleaned = await sa.erase(mask);     // object removed, hole filled
 `SelectableImage` and `maskToOverlay` help you build the tap UI. The
 [example](example/lib/main.dart) is a complete editor.
 
+### Erase with your own mask
+
+You don't need the segmentation model to erase. Any mask works: one the
+user paints, or one from another model such as YOLO segmentation. Only the
+MI-GAN model (~30 MB) is downloaded.
+
+```dart
+final path = await ModelStore().ensure(SelectAnythingModels.defaultInpainter);
+final inpainter = await MiGanInpainter.open(path);
+
+// 255 = erase, 0 = keep, same size as the photo.
+final mask = SelectionMask(photo.width, photo.height, maskBytes);
+final cleaned = await inpainter.erase(photo, mask);
+```
+
 ## Models
 
 Pick a segmentation model with `SelectAnythingModels(segmentation: ...)`:
