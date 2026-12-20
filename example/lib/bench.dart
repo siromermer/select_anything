@@ -1,8 +1,10 @@
-// On-device benchmark. Build with `flutter build apk -t lib/bench.dart`,
-// put a test photo at <app support dir>/bench.jpg and launch.
+// On-device benchmark. Build with `flutter build apk -t lib/bench.dart` and
+// launch. It uses <app support dir>/bench.jpg if present, else the bundled
+// assets/bench.jpg. Pick models with --dart-define=BENCH_MODELS=edgetam,...
 // Results are printed with the "BENCH" prefix and shown on screen.
 import 'dart:io';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -30,16 +32,34 @@ class _BenchPageState extends State<BenchPage> {
     _run();
   }
 
+  static const _only = String.fromEnvironment('BENCH_MODELS');
+
   Future<void> _run() async {
+    try {
+      await _bench();
+    } catch (e, st) {
+      _log('ERROR $e');
+      debugPrint('$st');
+    }
+  }
+
+  Future<void> _bench() async {
     final dir = await getApplicationSupportDirectory();
-    final photo = img.decodeImage(
-      File('${dir.path}/bench.jpg').readAsBytesSync(),
-    )!;
+    final local = File('${dir.path}/bench.jpg');
+    final bytes = local.existsSync()
+        ? local.readAsBytesSync()
+        : (await rootBundle.load('assets/bench.jpg')).buffer.asUint8List();
+    final photo = img.decodeImage(bytes)!;
     _log('photo ${photo.width}x${photo.height}');
     // Taps as fractions of the image size.
     const taps = [(0.28, 0.31), (0.6, 0.54), (0.17, 0.75)];
     SelectAnything? lastSa;
-    for (final m in SegmentationModel.values) {
+    final models = _only.isEmpty
+        ? SegmentationModel.values
+        : SegmentationModel.values.where(
+            (m) => _only.split(',').contains(m.id),
+          );
+    for (final m in models) {
       final load = Stopwatch()..start();
       final sa = await SelectAnything.load(
         models: SelectAnythingModels(segmentation: m),
